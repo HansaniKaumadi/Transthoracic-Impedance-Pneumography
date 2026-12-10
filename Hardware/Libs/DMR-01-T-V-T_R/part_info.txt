@@ -1,0 +1,9 @@
+Manufacturer=Diptronics
+PartNumber=DMR-01-T-V-T/R
+PartCategory=Switch
+PackageCategory=Other
+PinCount=
+Version=1.2
+Released=2021-02-26 11:25:57
+Downloaded=2026-10-16 11:45:20
+3D=Y

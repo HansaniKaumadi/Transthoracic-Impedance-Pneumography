@@ -1,0 +1,23 @@
+Version 4
+SymbolType BLOCK
+RECTANGLE Normal 48 48 -48 -48
+WINDOW 0 0 -56 Bottom 2
+WINDOW 3 0 56 Top 2
+SYMATTR Prefix X
+SYMATTR Value TL072
+SYMATTR ModelFile D:\Sem7\IP\SImulation\sloj067\TL072.sub
+PIN -48 -16 LEFT 8
+PINATTR PinName 1Vin+
+PINATTR SpiceOrder 1
+PIN -48 16 LEFT 8
+PINATTR PinName 2Vin-
+PINATTR SpiceOrder 2
+PIN 48 -32 RIGHT 8
+PINATTR PinName 3Vs+
+PINATTR SpiceOrder 3
+PIN 48 0 RIGHT 8
+PINATTR PinName 4Vs-
+PINATTR SpiceOrder 4
+PIN 48 32 RIGHT 8
+PINATTR PinName 5Vout
+PINATTR SpiceOrder 5

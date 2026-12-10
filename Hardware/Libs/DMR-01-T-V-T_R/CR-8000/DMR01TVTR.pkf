@@ -1,0 +1,10 @@
+(unit MM)
+
+(package "DMR01TVTR"
+    (type UNDEF)
+    (uver 2)
+    (mountForm default
+        (footprintRef "DMR01TVTR")
+        (spec "default")
+    )
+)

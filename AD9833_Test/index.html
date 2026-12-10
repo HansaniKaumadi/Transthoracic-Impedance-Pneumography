@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BioZ Viewer</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #667080; --line: #e3e6ea;
+    --r: #2563eb; --x: #d9480f; --vi: #0f766e; --vq: #65a30d; --ii: #7c3aed; --iq: #db2777;
+    --ok: #15803d; --warn: #b45309; --bad: #b91c1c; --btn: #1b1f24; --btnInk: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1216; --panel: #171b21; --ink: #e6e9ee; --muted: #8b95a5; --line: #262c35;
+      --r: #60a5fa; --x: #fb923c; --vi: #2dd4bf; --vq: #a3e635; --ii: #a78bfa; --iq: #f472b6;
+      --btn: #e6e9ee; --btnInk: #0f1216; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  button, input { font: inherit; }
+  button { background: var(--btn); color: var(--btnInk); border: 0; border-radius: 6px;
+    padding: 6px 12px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button:disabled { opacity: .4; cursor: default; }
+  select { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
+  input { width: 80px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg); color: var(--ink); }
+  #status { margin-left: auto; color: var(--muted); }
+  main { padding: 16px; display: grid; gap: 16px; max-width: 1200px; margin: 0 auto; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .tile .k { color: var(--muted); font-size: 12px; }
+  .tile .v { font-size: 24px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .tile .u { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .card h2 { font-size: 13px; margin: 0 0 6px; font-weight: 600; display: flex; gap: 12px; align-items: center; }
+  .legend { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); font-weight: 400; }
+  .sw { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+  canvas { width: 100%; height: 180px; display: block; }
+  #log { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre-wrap;
+    max-height: 120px; overflow: auto; margin: 0; }
+  .flag-ok { color: var(--ok); } .flag-warn { color: var(--warn); } .flag-bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>BioZ Viewer</h1>
+  <button id="bBle">Connect BLE</button>
+  <button id="bUsb" class="ghost">Connect USB</button>
+  <button id="bDemo" class="ghost">Demo</button>
+  <button id="bStop" class="ghost" disabled>Disconnect</button>
+  <span style="width:12px"></span>
+  <label>Cal R <input id="calR" type="number" value="1000" min="1"> Ω</label>
+  <button id="bCal" class="ghost" disabled>Calibrate</button>
+  <button id="bRec" class="ghost">Record CSV</button>
+  <span id="status">not connected</span>
+</header>
+
+<main>
+  <section class="tiles">
+    <div class="tile"><div class="k">R (real, X-axis)</div><div class="v"><span id="tR">–</span> <span class="u" id="uR">Ω</span></div></div>
+    <div class="tile"><div class="k">X (imag, Y-axis)</div><div class="v"><span id="tX">–</span> <span class="u" id="uX">Ω</span></div></div>
+    <div class="tile"><div class="k">|Z|</div><div class="v"><span id="tZ">–</span> <span class="u" id="uZ">Ω</span></div></div>
+    <div class="tile"><div class="k">Phase</div><div class="v"><span id="tP">–</span> <span class="u">°</span></div></div>
+    <div class="tile"><div class="k">Respiratory rate</div><div class="v"><span id="tRR">–</span> <span class="u">br/min</span></div><div class="k" id="tRRsrc">&nbsp;</div></div>
+    <div class="tile"><div class="k">Stream</div><div class="v" style="font-size:15px"><span id="tRate">–</span><br><span id="tFlags" style="font-size:13px">–</span></div></div>
+  </section>
+
+  <div class="card">
+    <h2>R (resistance)<span class="legend"><span class="sw" style="background:var(--r)"></span>R, last 30 s</span></h2>
+    <canvas id="cR"></canvas>
+  </div>
+  <div class="card">
+    <h2>X (reactance)<span class="legend"><span class="sw" style="background:var(--x)"></span>X, last 30 s</span></h2>
+    <canvas id="cX"></canvas>
+  </div>
+  <div class="card">
+    <h2>Respiration (<select id="rrSrc">
+        <option value="auto" selected>Auto</option>
+        <option value="R">R</option><option value="Z">|Z|</option>
+        <option value="V">|V| sense</option><option value="I">|I| sense</option>
+      </select>, band-passed: 0.5 s smoothing, 10 s drift removed)</h2>
+    <canvas id="cResp"></canvas>
+  </div>
+  <div class="card">
+    <h2>Lock-in outputs (mV)
+      <span class="legend"><span class="sw" style="background:var(--vi)"></span>V·I</span>
+      <span class="legend"><span class="sw" style="background:var(--vq)"></span>V·Q</span>
+      <span class="legend"><span class="sw" style="background:var(--ii)"></span>I·I</span>
+      <span class="legend"><span class="sw" style="background:var(--iq)"></span>I·Q</span>
+    </h2>
+    <canvas id="cIQ"></canvas>
+  </div>
+  <div class="card"><h2>Device messages</h2><pre id="log"></pre></div>
+</main>
+
+<script>
+// ---------------------------------------------------------------- config --
+const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // device -> us (notify)
+const NUS_RX      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // us -> device (write)
+const WINDOW_S    = 30;      // chart history
+const RR_WINDOW_S = 32;      // respiratory-rate analysis window
+const RR_MIN_S    = 12;      // need at least this much data for an estimate
+
+// ----------------------------------------------------------------- state --
+const buf = { t: [], R: [], X: [], vi: [], vq: [], ii: [], iq: [], flags: [] };
+let calibrated = false, lineCount = 0, rateT0 = performance.now();
+let recording = null;
+let link = null;          // { send(text), close() }
+let demoTimer = null;
+
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function log(s) { const el = $('log'); el.textContent += s + '\n'; el.scrollTop = el.scrollHeight; }
+function setStatus(s) { $('status').textContent = s; }
+
+// -------------------------------------------------------------- parsing --
+let partial = '';
+function onText(chunk) {
+  partial += chunk;
+  let i;
+  while ((i = partial.indexOf('\n')) >= 0) {
+    const line = partial.slice(0, i).trim();
+    partial = partial.slice(i + 1);
+    if (line) onLine(line);
+  }
+}
+
+function onLine(line) {
+  if (line[0] === '#') { log(line.slice(2)); return; }
+  if (!line.startsWith('D,')) return;
+  const p = line.split(',');
+  if (p.length < 9) return;
+  const ms = +p[1];
+  const s = {
+    t: ms / 1000,
+    vi: +p[2] / 1000, vq: +p[3] / 1000, ii: +p[4] / 1000, iq: +p[5] / 1000,  // mV
+    R: +p[6] / 1000, X: +p[7] / 1000, flags: +p[8]
+  };
+  push(s);
+  if (recording) recording.push(line.slice(2));
+}
+
+function push(s) {
+  // device clock restarted (reset / reconnect) -> start a fresh trace
+  if (buf.t.length && s.t < buf.t[buf.t.length - 1]) { for (const k in buf) buf[k].length = 0; resetRR(); }
+  for (const k in buf) buf[k].push(s[k]);
+  const tMin = s.t - Math.max(WINDOW_S, RR_WINDOW_S);
+  while (buf.t.length && buf.t[0] < tMin) for (const k in buf) buf[k].shift();
+  calibrated = !!(s.flags & 1);
+  lineCount++;
+}
+
+// ---------------------------------------------------------- respiration --
+// 1. Pick the source signal (R, |Z|, |V|, |I|). "Auto" evaluates all four
+//    and uses the one with the clearest breathing peak.
+// 2. Band-pass: 0.5 s moving average (removes noise) minus a centred 10 s
+//    moving average (removes drift).
+// 3. Once a second: Hann-windowed DFT over 6..60 br/min, take the strongest
+//    peak, refine it between scan steps with parabolic interpolation.
+// 4. Display: light smoothing; a jump > 3 br/min must be seen twice in a
+//    row before the display follows it.
+const RR_F_MIN = 0.1, RR_F_MAX = 1.0, RR_F_STEP = 0.005;   // Hz (6..60 br/min)
+const SMOOTH_S = 0.5, DRIFT_S = 10;
+const RR_PEAK_RATIO = 50;   // lower it if real breathing shows '–'
+const SRC_NAMES = { R: 'R', Z: '|Z|', V: '|V| sense', I: '|I| sense' };
+
+function sourceSignal(src) {
+  return src === 'R' ? buf.R
+       : src === 'Z' ? buf.R.map((r, i) => Math.hypot(r, buf.X[i]))
+       : src === 'V' ? buf.vi.map((a, i) => Math.hypot(a, buf.vq[i]))
+       :               buf.ii.map((a, i) => Math.hypot(a, buf.iq[i]));
+}
+
+// centred moving average of width w samples (window shrinks at the edges)
+function movAvg(x, w) {
+  const n = x.length, c = new Float64Array(n + 1), out = new Array(n), h = Math.floor(w / 2);
+  for (let i = 0; i < n; i++) c[i + 1] = c[i] + x[i];
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - h), b = Math.min(n, i + h + 1);
+    out[i] = (c[b] - c[a]) / (b - a);
+  }
+  return out;
+}
+
+function respSignal(src) {
+  const n = buf.t.length;
+  if (n < 10) return { t: [], sig: [], fs: 0 };
+  const fs = (n - 1) / Math.max(buf.t[n - 1] - buf.t[0], 1e-3);
+  const x = sourceSignal(src);
+  const fast = movAvg(x, Math.max(1, Math.round(SMOOTH_S * fs)));
+  const slow = movAvg(x, Math.max(1, Math.round(DRIFT_S * fs)));
+  return { t: buf.t, sig: fast.map((v, i) => v - slow[i]), fs };
+}
+
+function estimateRR({ t, sig }) {
+  const n = t.length;
+  if (n < 10 || t[n - 1] - t[0] < RR_MIN_S) return null;
+  const hw = new Float64Array(n);
+  for (let i = 0; i < n; i++) hw[i] = sig[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
+  const P = [];
+  for (let f = RR_F_MIN; f <= RR_F_MAX + 1e-9; f += RR_F_STEP) {
+    let re = 0, im = 0;
+    for (let i = 0; i < n; i++) { const ph = 2 * Math.PI * f * t[i]; re += hw[i] * Math.cos(ph); im -= hw[i] * Math.sin(ph); }
+    P.push(re * re + im * im);
+  }
+  let k = 0;
+  for (let i = 0; i < P.length; i++) if (P[i] > P[k]) k = i;
+  const median = [...P].sort((a, b) => a - b)[P.length >> 1];
+  // No clear breathing peak -> report nothing rather than a wrong rate:
+  //  - peak must stand RR_PEAK_RATIO x above the median of the band
+  //    (ProSim |I|: >= 130; drift/noise in R: <= 65)
+  //  - a peak on the band edge is leftover drift, not breathing
+  const q = P[k] / median;
+  if (!(q > RR_PEAK_RATIO) || k < 2 || k > P.length - 3) return null;
+  // parabolic interpolation on log power around the peak
+  let off = 0;
+  if (k > 0 && k < P.length - 1) {
+    const a = Math.log(P[k - 1]), b = Math.log(P[k]), c = Math.log(P[k + 1]);
+    const den = a - 2 * b + c;
+    if (den < 0) off = Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / den));
+  }
+  return { rr: (RR_F_MIN + (k + off) * RR_F_STEP) * 60, q };
+}
+
+// Estimate from the selected source, or from the best of all four in Auto.
+function bestEstimate() {
+  const sel = $('rrSrc').value;
+  const srcs = sel === 'auto' ? ['I', 'V', 'Z', 'R'] : [sel];
+  let best = null;
+  for (const s of srcs) {
+    const r = estimateRR(respSignal(s));
+    if (r && (!best || r.q > best.q)) best = { ...r, src: s };
+  }
+  return best;
+}
+
+const rrState = { shown: null, pending: null, misses: 0, lastT: 0, src: 'I', q: 0 };
+function updateRR() {
+  const now = performance.now();
+  if (now - rrState.lastT < 1000) return;
+  rrState.lastT = now;
+  const b = bestEstimate();
+  if (b) { rrState.src = b.src; rrState.q = b.q; }
+  const e = b ? b.rr : null;
+  if (e == null) {                                   // keep the last value briefly
+    if (++rrState.misses >= 3) rrState.shown = null;
+    return;
+  }
+  rrState.misses = 0;
+  if (rrState.shown == null) { rrState.shown = e; rrState.pending = null; return; }
+  if (Math.abs(e - rrState.shown) > 3) {             // big jump: confirm first
+    if (rrState.pending != null && Math.abs(e - rrState.pending) <= 3) { rrState.shown = e; rrState.pending = null; }
+    else rrState.pending = e;
+    return;
+  }
+  rrState.pending = null;
+  rrState.shown = 0.7 * rrState.shown + 0.3 * e;
+}
+function resetRR() { rrState.shown = rrState.pending = null; rrState.misses = 0; rrState.lastT = 0; }
+
+// --------------------------------------------------------------- charts --
+function drawChart(canvas, t, series, opts = {}) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const L = 56, Rm = 8, T = 6, B = 20, pw = W - L - Rm, ph = H - T - B;
+  g.font = '11px system-ui, sans-serif';
+  g.fillStyle = css('--muted'); g.strokeStyle = css('--line'); g.lineWidth = 1;
+
+  if (!t.length) { g.fillText('waiting for data…', L + 8, T + 16); return; }
+  const tEnd = t[t.length - 1], tStart = tEnd - WINDOW_S;
+  let i0 = 0; while (i0 < t.length && t[i0] < tStart) i0++;
+  let lo = Infinity, hi = -Infinity;
+  for (const s of series) for (let i = i0; i < s.y.length; i++) {
+    const v = s.y[i]; if (isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  }
+  if (!isFinite(lo)) return;
+  if (hi - lo < (opts.minSpan || 1e-6)) { const m = (hi + lo) / 2, h = (opts.minSpan || 1e-6) / 2; lo = m - h; hi = m + h; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const X = tt => L + (tt - tStart) / WINDOW_S * pw;
+  const Y = v => T + (1 - (v - lo) / (hi - lo)) * ph;
+
+  // grid + labels
+  const step = niceStep((hi - lo) / 4);
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    const y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.fillText(fmt(v), L - 6, y);
+  }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let s = 0; s <= WINDOW_S; s += 5) g.fillText(s === WINDOW_S ? 'now' : `-${WINDOW_S - s}s`, X(tStart + s), T + ph + 5);
+
+  for (const s of series) {
+    g.strokeStyle = css(s.color); g.lineWidth = 1.6; g.beginPath();
+    let first = true;
+    for (let i = i0; i < s.y.length; i++) {
+      const x = X(t[i]), y = Y(s.y[i]);
+      if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), m = raw / p;
+  return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+}
+function fmt(v) {
+  const a = Math.abs(v);
+  return a >= 1000 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : v.toFixed(3);
+}
+
+// --------------------------------------------------------------- render --
+function render() {
+  const n = buf.t.length;
+  const unit = calibrated ? 'Ω' : '(raw)';
+  $('uR').textContent = $('uX').textContent = $('uZ').textContent = unit;
+  if (n) {
+    const R = buf.R[n - 1], X = buf.X[n - 1], f = buf.flags[n - 1];
+    $('tR').textContent = fmt(R);
+    $('tX').textContent = fmt(X);
+    $('tZ').textContent = fmt(Math.hypot(R, X));
+    $('tP').textContent = (Math.atan2(X, R) * 180 / Math.PI).toFixed(1);
+    const parts = [];
+    parts.push(f & 1 ? '<span class="flag-ok">calibrated</span>' : '<span class="flag-warn">uncalibrated</span>');
+    if (f & 2) parts.push('<span class="flag-bad">V clip</span>');
+    if (f & 4) parts.push('<span class="flag-bad">I clip</span>');
+    $('tFlags').innerHTML = parts.join(' · ');
+  }
+  const el = (performance.now() - rateT0) / 1000;
+  if (el >= 1) { $('tRate').textContent = `${(lineCount / el).toFixed(1)} /s`; lineCount = 0; rateT0 = performance.now(); }
+
+  updateRR();
+  const sel = $('rrSrc').value;
+  const resp = respSignal(sel === 'auto' ? rrState.src : sel);
+  $('tRR').textContent = rrState.shown != null ? rrState.shown.toFixed(1) : '–';
+  $('tRRsrc').textContent = rrState.shown != null
+    ? `from ${SRC_NAMES[rrState.src]} · peak ${Math.round(rrState.q)}×`
+    : (buf.t.length && buf.t[buf.t.length - 1] - buf.t[0] < RR_MIN_S ? 'collecting…' : 'no clear breathing');
+
+  drawChart($('cR'), buf.t, [{ y: buf.R, color: '--r' }]);
+  drawChart($('cX'), buf.t, [{ y: buf.X, color: '--x' }]);
+  drawChart($('cResp'), resp.t, [{ y: resp.sig, color: '--r' }]);
+  drawChart($('cIQ'), buf.t, [
+    { y: buf.vi, color: '--vi' }, { y: buf.vq, color: '--vq' },
+    { y: buf.ii, color: '--ii' }, { y: buf.iq, color: '--iq' }]);
+  requestAnimationFrame(render);
+}
+
+// ------------------------------------------------------------ transports --
+async function connectBle() {
+  if (!navigator.bluetooth) { alert('Web Bluetooth is not available. Use Chrome or Edge.'); return; }
+  const dev = await navigator.bluetooth.requestDevice({
+    filters: [{ services: [NUS_SERVICE] }, { namePrefix: 'BioZ' }],
+    optionalServices: [NUS_SERVICE]
+  });
+  setStatus('connecting to ' + dev.name + '…');
+  const gatt = await dev.gatt.connect();
+  const svc = await gatt.getPrimaryService(NUS_SERVICE);
+  const tx = await svc.getCharacteristic(NUS_TX);
+  const rx = await svc.getCharacteristic(NUS_RX);
+  const dec = new TextDecoder();
+  tx.addEventListener('characteristicvaluechanged', e => onText(dec.decode(e.target.value)));
+  await tx.startNotifications();
+  dev.addEventListener('gattserverdisconnected', () => { setStatus('BLE disconnected'); setLink(null); });
+  setLink({
+    name: 'BLE ' + dev.name,
+    send: async s => { const d = new TextEncoder().encode(s + '\n');
+      for (let i = 0; i < d.length; i += 20) await rx.writeValue(d.slice(i, i + 20)); },
+    close: () => gatt.disconnect()
+  });
+  link.send('?');
+}
+
+async function connectUsb() {
+  if (!navigator.serial) { alert('Web Serial is not available. Use Chrome or Edge.'); return; }
+  const port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x2886 }] });
+  await port.open({ baudRate: 115200 });
+  await port.setSignals({ dataTerminalReady: true });
+  const reader = port.readable.getReader();
+  const writer = port.writable.getWriter();
+  const dec = new TextDecoder();
+  let open = true;
+  setLink({
+    name: 'USB serial',
+    send: s => writer.write(new TextEncoder().encode(s + '\n')),
+    close: async () => { open = false; try { await reader.cancel(); } catch {}
+      reader.releaseLock(); writer.releaseLock(); await port.close(); }
+  });
+  link.send('?');
+  try {
+    while (open) { const { value, done } = await reader.read(); if (done) break; onText(dec.decode(value)); }
+  } catch (e) { log('USB: ' + e.message); }
+  if (open) setLink(null);
+}
+
+function startDemo() {
+  // 0.25 Hz breathing (15 br/min) on a 450 Ω / -45 Ω body, plus drift and noise
+  let t = 0;
+  setLink({ name: 'demo', send: s => log('(demo) would send: ' + s), close: () => clearInterval(demoTimer) });
+  demoTimer = setInterval(() => {
+    t += 0.04;
+    const breath = Math.sin(2 * Math.PI * 0.25 * t) + 0.2 * Math.sin(2 * Math.PI * 0.5 * t);
+    const R = 450 + 0.8 * breath + 0.05 * t + 0.15 * (Math.random() - 0.5);
+    const X = -45 - 0.12 * breath + 0.05 * (Math.random() - 0.5);
+    const ii = 300, iq = 40, vr = R * 0.6, vx = X * 0.6;
+    const vi = (vr * ii - vx * iq) / 300, vq = (vr * iq + vx * ii) / 300;
+    onLine(`D,${Math.round(t * 1000)},${Math.round(vi * 1000)},${Math.round(vq * 1000)},` +
+           `${ii * 1000},${iq * 1000},${Math.round(R * 1000)},${Math.round(X * 1000)},1`);
+  }, 40);
+}
+
+function setLink(l) {
+  link = l;
+  const on = !!l;
+  $('bBle').disabled = $('bUsb').disabled = $('bDemo').disabled = on;
+  $('bStop').disabled = $('bCal').disabled = !on;
+  setStatus(on ? 'connected: ' + l.name : 'not connected');
+}
+
+function guard(fn) { return () => fn().catch(e => { setStatus(e.message); log('error: ' + e.message); }); }
+$('bBle').onclick  = guard(connectBle);
+$('bUsb').onclick  = guard(connectUsb);
+$('bDemo').onclick = () => startDemo();
+$('bStop').onclick = () => { if (link) { link.close(); setLink(null); } };
+$('bCal').onclick  = () => {
+  const r = parseFloat($('calR').value);
+  if (!(r > 0)) return alert('Enter the calibration resistor in ohms.');
+  if (confirm(`Connect a ${r} Ω resistor in place of the body, then press OK.\nThe device averages 2 s and stores the result.`))
+    link.send('CAL ' + r);
+};
+$('bRec').onclick = () => {
+  if (!recording) { recording = []; $('bRec').textContent = 'Stop & save'; return; }
+  const csv = 'ms,VI_uV,VQ_uV,II_uV,IQ_uV,R_mOhm,X_mOhm,flags\n' + recording.join('\n') + '\n';
+  recording = null; $('bRec').textContent = 'Record CSV';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'bioz_' + new Date().toISOString().replace(/[:.]/g, '-') + '.csv';
+  a.click();
+};
+$('rrSrc').onchange = resetRR;
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

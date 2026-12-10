@@ -1,0 +1,15 @@
+# LTspice simulation outputs
+*.raw
+*.log
+*.fft
+# PlatformIO build output
+.pio/
+*.o
+*.a
+# Archives
+*.zip
+*.Zip
+*.rar
+# KiCad local history / backups
+.history/
+*-backups/

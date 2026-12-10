@@ -1,0 +1,84 @@
+;Proteus Design Interchange Format
+(PDIF
+ (vendor "SamacSys Limited")
+ (version 1 0)
+ (library
+  (part "DMR-01-T-V-T_R"
+   (description "DIP Switch,  Position")
+   (family "SWI")
+   (package "DMR01TVTR")
+   (attribute "Datasheet Link" "http://www.dip.com.tw/en/en-product-information/en-switch002/item/download/2412_2ffa0571076f7652f42c65d9d72a148c")
+   (attribute "Geometry.Height" "3.15mm")
+   (attribute "Mouser Part Number" "113-DMR01TVTR")
+   (attribute "Mouser Price/Stock" "https://www.mouser.co.uk/ProductDetail/Diptronics/DMR-01-T-V-T-R?qs=MLItCLRbWsxroMDuHaj72Q%3D%3D")
+   (attribute "Manufacturer_Name" "Diptronics")
+   (attribute "Manufacturer_Part_Number" "DMR-01-T-V-T/R")
+   (gate
+    (symbol "DMR-01-T-V-T_R")
+   )
+  )
+  (symbol "DMR-01-T-V-T_R"
+   (units THOU)
+   (origin (pt 0 0))
+   (graphic
+    (stroke 10)
+    (path (pt 200 100) (pt 500 100) (pt 500 0) (pt 200 0) (pt 200 100) (closed))
+   )
+  )
+  (symbol "PIN"
+   (units THOU)
+   (origin (pt 0 0))
+   (graphic
+    (stroke 10)
+    (path (pt 0 0) (pt 200 0))))
+  (symbol "PINSHORT"
+   (units THOU)
+   (origin (pt 0 0))
+   (graphic
+    (stroke 10)
+    (path (pt 0 0) (pt 100 0))))
+  (package "DMR01TVTR"
+   (units MM)
+   (layer TASM
+    (graphic
+     (stroke 0.1)
+     (path
+      (closed true)
+      (pt -1.74 3.1)
+      (pt 1.74 3.1)
+      (pt 1.74 -3.1)
+      (pt -1.74 -3.1)
+      (pt -1.74 3.1))))
+   (layer TSLK
+    (graphic
+     (stroke 0.2)
+     (path
+      (closed true)
+      (pt -1.74 3.1)
+      (pt 1.74 3.1)
+      (pt 1.74 -3.1)
+      (pt -1.74 -3.1)
+      (pt -1.74 3.1))))
+   (layer OCCA
+    (graphic
+     (stroke 0.1)
+     (path
+      (closed true)
+      (pt -2.74 6.2)
+      (pt 2.74 6.2)
+      (pt 2.74 -6.2)
+      (pt -2.74 -6.2)
+      (pt -2.74 6.2))))
+   (leg A1 (pt 0.000 -4.450) (padstack 0))
+   (leg B1 (pt 0.000 4.450) (padstack 0))
+   (padstack 0
+    (plated false)
+    (pad (layer TCOP) (rectf 1.100 1.500 0 0 90.000))
+   )
+   (model "DMR-01-T-V-T_R.stp"
+    (euler 0 180 0)
+    (offset -1.7400000095367432 3.0999999046325684 0.15000000596046448)
+   )
+  )
+ )
+)

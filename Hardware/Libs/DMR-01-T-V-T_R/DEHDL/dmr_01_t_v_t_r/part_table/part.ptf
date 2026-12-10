@@ -1,0 +1,11 @@
+FILE_TYPE = MULTI_PHYS_TABLE;
+
+PART 'DMR_01_T_V_T_R'
+CLASS = DISCRETE
+{========================================================================================}
+:"MANUFACTURER_NAME", "MANUFACTURER_PART_NUMBER"= "PART_NUMBER", "JEDEC_TYPE", "PACK_TYPE", "MOUSER_PART_NUMBER", "MOUSER_PRICE/STOCK", "DESCRIPTION", "DATASHEET", "HEIGHT";
+{========================================================================================}
+ "Diptronics", "DMR-01-T-V-T/R" (!) = "", "DMR01TVTR", "Other", "113-DMR01TVTR", "https://www.mouser.co.uk/ProductDetail/Diptronics/DMR-01-T-V-T-R?qs=MLItCLRbWsxroMDuHaj72Q%3D%3D", "DIP Switch,  Position", "http://www.dip.com.tw/en/en-product-information/en-switch002/item/download/2412_2ffa0571076f7652f42c65d9d72a148c", "3.15 mm"
+END_PART
+
+END.

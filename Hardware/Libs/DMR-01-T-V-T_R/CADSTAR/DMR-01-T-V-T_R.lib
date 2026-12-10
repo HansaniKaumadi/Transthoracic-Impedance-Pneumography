@@ -1,0 +1,17 @@
+.DMR-01-T-V-T_R :1 ;DIP Switch,  Position
+DMR01TVTR
+*STM S
+*NGS
+*PNM 1=A1 2=B1
+*PLB 1="COM" 2="NO"
+*MXP 2
+*DFN DMR-01-T-V-T_R
+~!Mouser Part Number (113-DMR01TVTR)
+~!Link Mouser Price/Stock (https://www.mouser.co.uk/ProductDetail/Diptronics/DMR-01-T-V-T-R?qs=MLItCLRbWsxroMDuHaj72Q%3D%3D)
+~!Manufacturer_Name (Diptronics)
+~!Manufacturer_Part_Number (DMR-01-T-V-T/R)
+~!Link Datasheet (http://www.dip.com.tw/en/en-product-information/en-switch002/item/download/2412_2ffa0571076f7652f42c65d9d72a148c)
+~!Height (3.15mm)
+~!3D_Model (DMR-01-T-V-T_R)
+DMR-01-T-V-T_R
+1.1!U 2.1!U 
