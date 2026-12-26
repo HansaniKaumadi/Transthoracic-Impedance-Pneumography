@@ -1,4 +1,4 @@
-# Respiratory Rate Monitor using Impedance Pneumography
+# Respiratory Rate Monitor using Transthoracic Impedance Pneumography
 
 A battery-powered, wireless device that measures how fast a person is breathing from electrodes on the chest. This repository contains the whole project: circuit simulations, PCB, enclosure, firmware and the browser page that displays the results.
 
